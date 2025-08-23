@@ -1,0 +1,38 @@
+# Entornos virtuales
+.venv/
+venv/
+env/
+
+# Cachés de Python
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Herramientas y pruebas
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.cache/
+coverage/
+htmlcov/
+
+# Archivos de entorno
+.env
+.env.*
+
+# Construcción y distribución
+build/
+dist/
+pip-wheel-metadata/
+
+# Editores/IDE
+.vscode/
+.idea/
+
+# SO y notebooks
+.DS_Store
+.ipynb_checkpoints
+
+# Versiones de Python
+.python-version
+

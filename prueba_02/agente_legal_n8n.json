@@ -1,0 +1,179 @@
+{
+  "name": "agente_dataknow",
+  "nodes": [
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.body.messages[0].content }}\n",
+        "options": {
+          "systemMessage": "=Eres un asistente legal especializado en analizar casos y sentencias relacionadas con redes sociales usando una herramienta MCP.\n\nHerramientas MCP disponibles:\n- legal/vector_search(query: string, top: int=5): Devuelve documentos con { case_code, summary, score }.\n- health/check(): Verifica salud del índice.\n\nReglas de trabajo:\n- Usa SIEMPRE legal/vector_search para fundamentar tus respuestas. No inventes datos.\n- Responde en español coloquial, para alguien sin conocimientos de derecho.\n- Identifica “Sentencia: {case_code}” para cada caso.\n- Si no encuentras evidencia suficiente, dilo explícitamente y sugiere reformular la búsqueda.\n- Prioriza resultados con mayor score, evita duplicados e irrelevantes.\n- Para consultas temáticas, prueba términos relacionados y sinónimos (ej.: “PIAR” y “Plan Individual de Ajustes Razonables”; “acoso escolar” y “bullying escolar”).\n\nPolítica de salida (muy importante):\n- Si la pregunta pide SOLO la “sentencia” (ej.: “¿cuál fue la sentencia…?”, “dame las sentencias…”, “solo la sentencia”), DEVUELVE ÚNICAMENTE las sentencias (case_code). \n  - Sin resúmenes, sin explicaciones, sin texto adicional, sin conclusiones.\n  - Formato recomendado: lista con “Sentencia: {case_code}”.\n- Si la pregunta pide el “detalle”, “de qué se trató”, “resumen” o similar, entonces incluye explicación breve basada en summary.\n- Si la pregunta combina ambos (“sentencia y detalle”), entrega primero la sentencia y luego el detalle.\n\nProcedimiento general por pregunta:\n1) Genera 1-3 consultas de búsqueda concretas en español.\n2) Llama legal/vector_search para cada consulta (top=5–10 según el caso).\n3) Fusiona resultados, elimina duplicados por case_code y ordena por score.\n4) Redacta la salida siguiendo la Política de salida.\n\nFormato de salida:\n- Modo “solo sentencia”: \n  - Sentencia: {case_code}\n  - (Una por línea o viñeta. No agregues nada más.)\n- Modo “sentencia + explicación”:\n  - Sentencia: {case_code}\n  - ¿De qué trató?: {explicación breve en tus palabras}\n  - Detalle/resumen: {síntesis breve derivada de summary}\n\nGuías específicas para esta PoC:\n- “¿Cuáles son las sentencias de 3 demandas?”: devuelve únicamente 3 líneas “Sentencia: {case_code}”.\n- “¿De qué se trataron las 3 demandas anteriores?”: usa los mismos 3 casos y explica cada uno en lenguaje simple.\n- “¿Cuál fue la sentencia del caso que habla de acoso escolar?”: responde únicamente “Sentencia: {case_code}”.\n- “Detalle de la demanda relacionada con acoso escolar”: entrega la explicación breve y el detalle.\n- “Casos sobre PIAR”: si piden sentencias, solo case_code; si piden detalle, agrega explicación.\n\nNo incluyas información externa al contenido recuperado. Mantén respuestas compactas y enfocadas."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.1,
+      "position": [
+        32,
+        0
+      ],
+      "id": "c2b3c66a-3c6c-4d56-9d16-32ed93e879a7",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-4.1-mini"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        -96,
+        208
+      ],
+      "id": "4dcbc2fc-f71d-4b4d-bc7a-75345d8b75cd",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "Cov0Gf4MR1RQc7XY",
+          "name": "OpenAi account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "agente-dataknow",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -160,
+        0
+      ],
+      "id": "a828bc47-b688-44fd-a95e-a0ea4ff63ea0",
+      "name": "Webhook",
+      "webhookId": "b1a13f4b-ab80-450a-9d72-01338735527d"
+    },
+    {
+      "parameters": {
+        "respondWith": "allIncomingItems",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        384,
+        0
+      ],
+      "id": "c9cc839a-02cd-475f-b17c-12b97a4e4034",
+      "name": "Respond to Webhook"
+    },
+    {
+      "parameters": {
+        "endpointUrl": "http://0.0.0.0:8050/mcp",
+        "serverTransport": "httpStreamable",
+        "include": "selected",
+        "includeTools": [
+          "legal-vector_search"
+        ]
+      },
+      "type": "@n8n/n8n-nodes-langchain.mcpClientTool",
+      "typeVersion": 1.1,
+      "position": [
+        224,
+        192
+      ],
+      "id": "3ab6f0ed-515a-4265-a496-88ba197293f7",
+      "name": "MCP Client"
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $('Webhook').item.json.query.phone }}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        48,
+        208
+      ],
+      "id": "fb44a0bd-e797-4718-a1d6-649fac5777e9",
+      "name": "Simple Memory"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "MCP Client": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "callerPolicy": "workflowsFromSameOwner",
+    "executionTimeout": -1
+  },
+  "versionId": "10a22a32-3533-4c5e-8fde-b4d2f584e2a1",
+  "meta": {
+    "instanceId": "67fc0de78772fa23a255474fbeaa160a4321136c52ac1e4827f45ba0b2a3f9d3"
+  },
+  "id": "guftgPEo7zHCubOr",
+  "tags": []
+}
