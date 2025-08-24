@@ -1,0 +1,4 @@
+﻿Materia Prima,Modelo Elegido,Razón Principal
+X,Random Forest,Alto R² (0.83) y capacidad para capturar volatilidad.
+Y,HistGradientBoosting,Mejor RMSE (72) y seguimiento de picos.
+Z,Random Forest,Menor RMSE (66) y precisión en picos históricos.
